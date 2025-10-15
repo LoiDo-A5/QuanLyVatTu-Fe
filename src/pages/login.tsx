@@ -50,7 +50,7 @@ const LoginForm: React.FC = () => {
           <Image src={Logo} alt="Logo" className={classes.logo} />
         </div>
         <Typography component="h1" variant="h5" className={classes.title} >
-          ỨNG DỤNG XỬ LÝ ẢNH 
+          QUẢN LÝ VẬT TƯ 
         </Typography>
         <form onSubmit={handleSubmit} className={classes.form}>
           <TextField

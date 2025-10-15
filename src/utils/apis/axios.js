@@ -90,6 +90,22 @@ async function refreshToken() {
   return response.data;
 }
 
+// Attach X-Branch header by default from local storage if not provided
+axios.interceptors.request.use((config) => {
+  try {
+    if (typeof window !== 'undefined') {
+      const branch = reactLocalStorage.get("activeBranch");
+      if (branch && (!config.headers || !("X-Branch" in config.headers))) {
+        config.headers = config.headers || {};
+        config.headers["X-Branch"] = branch;
+      }
+    }
+  } catch (_) {
+    // noop
+  }
+  return config;
+});
+
 async function axiosCall(method, ...args) {
   let response;
   let handleError = true;

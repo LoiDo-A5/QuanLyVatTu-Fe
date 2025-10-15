@@ -1,4 +1,9 @@
-const API_ROOT = process.env.NEXT_PUBLIC_API_URL;
+// Ensure API_ROOT always resolves to something usable in local dev
+let API_ROOT = process.env.NEXT_PUBLIC_API_URL;
+if (!API_ROOT) {
+  // Fallback to local backend default
+  API_ROOT = "http://localhost:8000/api";
+}
 
 const API = {
   AUTH: {
@@ -55,6 +60,20 @@ const API = {
     MULTIPLE_EFFECTS: `${API_ROOT}/image-processing/multiple-effects/`,
     DOWNLOAD: `${API_ROOT}/image-processing/download/`,
     COLOR_ANALYSIS: `${API_ROOT}/image-processing/color-analysis/`,
+  },
+  QLVT: {
+    CHI_NHANH: `${API_ROOT}/qlvt/chinhanh/`,
+    NHAN_VIEN: `${API_ROOT}/qlvt/nhanvien/`,
+    KHO: `${API_ROOT}/qlvt/kho/`,
+    VAT_TU: `${API_ROOT}/qlvt/vattu/`,
+    DAT_HANG: `${API_ROOT}/qlvt/dathang/`,
+    DAT_HANG_DETAILS: (id) => `${API_ROOT}/qlvt/dathang/${id}/details/`,
+    PHIEU_NHAP: `${API_ROOT}/qlvt/phieunhap/`,
+    PHIEU_NHAP_DETAILS: (id) => `${API_ROOT}/qlvt/phieunhap/${id}/details/`,
+    PHIEU_XUAT: `${API_ROOT}/qlvt/phieuxuat/`,
+    PHIEU_XUAT_DETAILS: (id) => `${API_ROOT}/qlvt/phieuxuat/${id}/details/`,
+    HEALTH_STATUS: `${API_ROOT}/qlvt/health/status/`,
+    SET_BRANCH: `${API_ROOT}/qlvt/health/set-branch/`,
   },
 };
 
