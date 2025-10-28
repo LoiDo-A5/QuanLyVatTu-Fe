@@ -137,8 +137,16 @@ async function axiosCall(method, ...args) {
     }
   }
 
-  if (!response || !response.data) {
-    return { success: false, error: "No data received from the server" };
+  // Consider 204 No Content as success
+  if (!response) {
+    return { success: false, error: "No response from the server" };
+  }
+  if (response.status === 204) {
+    return { success: true, data: null };
+  }
+  if (typeof response.data === 'undefined') {
+    // Some endpoints may return empty body but still be successful
+    return { success: true, data: null };
   }
 
   const { data } = response;

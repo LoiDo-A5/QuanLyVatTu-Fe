@@ -8,6 +8,7 @@ import Materials from '@/commons/QLVT/Materials';
 import Warehouses from '@/commons/QLVT/Warehouses';
 import Orders from '@/commons/QLVT/Orders';
 import ReceiptsIn from '@/commons/QLVT/ReceiptsIn';
+import ReceiptsOut from '@/commons/QLVT/ReceiptsOut';
 import { reactLocalStorage } from 'reactjs-localstorage';
 
 const HomePage: React.FC = () => {
@@ -82,14 +83,7 @@ const HomePage: React.FC = () => {
                     )}
 
                     {tab === 'receipts-out' && (
-                        <Paper sx={{ p: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Phiếu xuất (SubForm)
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                TODO: Form master (MAPX, HOTENKH, MANV, MAKHO) + lưới chi tiết (MAVT, SOLUONG, DONGIA). Ràng buộc: không xuất vượt tồn kho.
-                            </Typography>
-                        </Paper>
+                        <ReceiptsOut branch={branch} />
                     )}
                 </Container>
             </Box>
