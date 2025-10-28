@@ -4,6 +4,9 @@ import FooterPage from '@/commons/FooterPage';
 import { Box, Container, Tabs, Tab, Typography, Paper, Stack } from '@mui/material';
 import BranchSelector, { BranchCode } from '@/commons/QLVT/BranchSelector';
 import Employees from '@/commons/QLVT/Employees';
+import Materials from '@/commons/QLVT/Materials';
+import Warehouses from '@/commons/QLVT/Warehouses';
+import Orders from '@/commons/QLVT/Orders';
 import { reactLocalStorage } from 'reactjs-localstorage';
 
 const HomePage: React.FC = () => {
@@ -62,36 +65,15 @@ const HomePage: React.FC = () => {
                     )}
 
                     {tab === 'materials' && (
-                        <Paper sx={{ p: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Danh mục Vật tư
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                TODO: Bảng CRUD vật tư + Thêm, Xóa, Ghi, Undo, Reload, Thoát.
-                            </Typography>
-                        </Paper>
+                        <Materials />
                     )}
 
                     {tab === 'warehouses' && (
-                        <Paper sx={{ p: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Danh mục Kho (theo chi nhánh)
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                TODO: Bảng CRUD kho + Thêm, Xóa, Ghi, Undo, Reload, Chuyển chi nhánh, Thoát.
-                            </Typography>
-                        </Paper>
+                        <Warehouses branch={branch} />
                     )}
 
                     {tab === 'orders' && (
-                        <Paper sx={{ p: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Đơn đặt hàng (SubForm)
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                TODO: Form master (MasoDDH, NhaCC, MANV, MAKHO) + lưới chi tiết (MAVT, SOLUONG, DONGIA), Ghi/Undo/Reload.
-                            </Typography>
-                        </Paper>
+                        <Orders branch={branch} />
                     )}
 
                     {tab === 'receipts-in' && (

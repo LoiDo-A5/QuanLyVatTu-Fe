@@ -18,7 +18,6 @@ export interface EmployeeRow {
 
 interface EmployeesProps {
   branch: 'CN1' | 'CN2';
-  onExit?: () => void;
 }
 
 const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
@@ -33,7 +32,7 @@ const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
   _isNew: true,
 });
 
-const Employees: React.FC<EmployeesProps> = ({ branch, onExit }) => {
+const Employees: React.FC<EmployeesProps> = ({ branch }) => {
   const [rows, setRows] = useState<EmployeeRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, EmployeeRow>>({}); // key by MANV or 'new-index'
@@ -86,16 +85,6 @@ const Employees: React.FC<EmployeesProps> = ({ branch, onExit }) => {
     fetchList();
   };
 
-  const handleUndo = () => {
-    if (snapshotRef.current) {
-      setRows(snapshotRef.current);
-      snapshotRef.current = null;
-      setEditing({});
-      ToastTopHelper.success('Đã hoàn tác thay đổi tạm thời');
-    } else {
-      ToastTopHelper.success('Không có thay đổi để hoàn tác');
-    }
-  };
 
   const handleSave = async () => {
     const changed = Object.values(editing);
@@ -202,9 +191,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch, onExit }) => {
         <Stack direction="row" spacing={1}>
           <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
           <Button variant="outlined" size="small" color="error" onClick={() => handleReload()}>Reload</Button>
-          <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
           <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
-          <Button variant="outlined" size="small" color="inherit" onClick={onExit}>Thoát</Button>
         </Stack>
       </Stack>
 
@@ -222,28 +209,28 @@ const Employees: React.FC<EmployeesProps> = ({ branch, onExit }) => {
             {rows.map((row, idx) => (
               <TableRow key={row.MANV ?? `new-${idx}`}>
                 <TableCell>
-                  <TextField size="small" value={row.CMND} onChange={(e)=>handleFieldChange(idx,'CMND', e.target.value)} />
+                  <TextField size="small" value={row.CMND} onChange={(e) => handleFieldChange(idx, 'CMND', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.HO} onChange={(e)=>handleFieldChange(idx,'HO', e.target.value)} />
+                  <TextField size="small" value={row.HO} onChange={(e) => handleFieldChange(idx, 'HO', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.TEN} onChange={(e)=>handleFieldChange(idx,'TEN', e.target.value)} />
+                  <TextField size="small" value={row.TEN} onChange={(e) => handleFieldChange(idx, 'TEN', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.DIACHI || ''} onChange={(e)=>handleFieldChange(idx,'DIACHI', e.target.value)} />
+                  <TextField size="small" value={row.DIACHI || ''} onChange={(e) => handleFieldChange(idx, 'DIACHI', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" placeholder="YYYY-MM-DD" value={row.NGAYSINH || ''} onChange={(e)=>handleFieldChange(idx,'NGAYSINH', e.target.value)} />
+                  <TextField size="small" placeholder="YYYY-MM-DD" value={row.NGAYSINH || ''} onChange={(e) => handleFieldChange(idx, 'NGAYSINH', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" type="number" value={row.LUONG} onChange={(e)=>handleFieldChange(idx,'LUONG', Number(e.target.value))} />
+                  <TextField size="small" type="number" value={row.LUONG} onChange={(e) => handleFieldChange(idx, 'LUONG', Number(e.target.value))} />
                 </TableCell>
                 <TableCell>
                   <TextField size="small" value={branch} disabled />
                 </TableCell>
                 <TableCell align="right">
-                  <Button color="error" size="small" onClick={()=>handleDelete(idx)}>Xóa</Button>
+                  <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
                 </TableCell>
               </TableRow>
             ))}
