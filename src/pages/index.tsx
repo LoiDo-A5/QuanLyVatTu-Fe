@@ -7,6 +7,7 @@ import Employees from '@/commons/QLVT/Employees';
 import Materials from '@/commons/QLVT/Materials';
 import Warehouses from '@/commons/QLVT/Warehouses';
 import Orders from '@/commons/QLVT/Orders';
+import ReceiptsIn from '@/commons/QLVT/ReceiptsIn';
 import { reactLocalStorage } from 'reactjs-localstorage';
 
 const HomePage: React.FC = () => {
@@ -77,14 +78,7 @@ const HomePage: React.FC = () => {
                     )}
 
                     {tab === 'receipts-in' && (
-                        <Paper sx={{ p: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Phiếu nhập (SubForm)
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                TODO: Form master (MAPN, MasoDDH, MANV, MAKHO) + lưới chi tiết (MAVT, SOLUONG, DONGIA). Ràng buộc: không nhập vượt số lượng đã đặt.
-                            </Typography>
-                        </Paper>
+                        <ReceiptsIn branch={branch} />
                     )}
 
                     {tab === 'receipts-out' && (
