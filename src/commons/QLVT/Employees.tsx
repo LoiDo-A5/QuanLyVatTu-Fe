@@ -19,6 +19,7 @@ export interface EmployeeRow {
 interface EmployeesProps {
   branch: 'CN1' | 'CN2';
   readOnly?: boolean;
+  canCreateDelete?: boolean;
 }
 
 const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
@@ -33,7 +34,7 @@ const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
   _isNew: true,
 });
 
-const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
+const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false, canCreateDelete = true }) => {
   const [rows, setRows] = useState<EmployeeRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, EmployeeRow>>({}); // key by MANV or 'new-index'
@@ -76,7 +77,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
   };
 
   const handleAdd = () => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     startEditSnapshot();
     setRows(prev => [emptyRow(branch), ...prev]);
   };
@@ -102,7 +103,15 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
 
   const handleSave = async () => {
     if (readOnly) return;
-    const changed = Object.values(editing);
+    let changed = Object.values(editing);
+    // If user cannot create/delete, do not allow creating new rows
+    if (!canCreateDelete) {
+      changed = changed.filter(r => r.MANV != null);
+      if (!changed.length) {
+        ToastTopHelper.success('Không có thay đổi để ghi');
+        return;
+      }
+    }
     if (changed.length === 0) {
       ToastTopHelper.success('Không có thay đổi để ghi');
       return;
@@ -153,7 +162,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
         };
         if (item.MANV != null) {
           await qlvtEmployees.update(item.MANV, payload, branch);
-        } else {
+        } else if (canCreateDelete) {
           await qlvtEmployees.create(payload, branch);
         }
       }
@@ -170,7 +179,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
   };
 
   const handleDelete = async (idx: number) => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     const row = rows[idx];
     if (row.MANV == null) {
       // just remove unsaved new row
@@ -205,9 +214,15 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh sách Nhân viên (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
-          {!readOnly && (
+          {!readOnly && canCreateDelete && (
             <>
               <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
+          {!readOnly && !canCreateDelete && (
+            <>
               <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
               <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
             </>
@@ -251,7 +266,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
                   <TextField size="small" value={branch} disabled />
                 </TableCell>
                 <TableCell align="right">
-                  {!readOnly && (
+                  {!readOnly && canCreateDelete && (
                     <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
                   )}
                 </TableCell>

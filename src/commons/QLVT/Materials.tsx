@@ -22,9 +22,10 @@ const emptyRow: MaterialRow = {
 
 interface MaterialsProps {
   readOnly?: boolean;
+  canCreateDelete?: boolean;
 }
 
-const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
+const Materials: React.FC<MaterialsProps> = ({ readOnly = false, canCreateDelete = true }) => {
   const [rows, setRows] = useState<MaterialRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, MaterialRow>>({}); // key by MAVT or 'new-index'
@@ -81,7 +82,7 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
   };
 
   const handleAdd = () => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     startEditSnapshot();
     const id = `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
     setRows(prev => [{ ...emptyRow, __id: id }, ...prev]);
@@ -107,7 +108,11 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
 
   const handleSave = async () => {
     if (readOnly) return;
-    const changed = Object.values(editing);
+    let changed = Object.values(editing);
+    if (!canCreateDelete) {
+      // do not allow creating brand new rows when creation is disabled
+      changed = changed.filter(r => !r._isNew);
+    }
 
     console.log('changed', changed)
     if (changed.length === 0) {
@@ -146,8 +151,10 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
           SoLuongTon: Number(item.SoLuongTon) || 0,
         };
         if (item._isNew) {
-          const { success } = await qlvtMaterials.create(payload);
-          if (!success) throw new Error('Create vật tư thất bại');
+          if (canCreateDelete) {
+            const { success } = await qlvtMaterials.create(payload);
+            if (!success) throw new Error('Create vật tư thất bại');
+          }
         } else {
           const { success } = await qlvtMaterials.update(item.MAVT, payload);
           if (!success) throw new Error('Update vật tư thất bại');
@@ -165,7 +172,7 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
   };
 
   const handleDelete = async (idx: number) => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     const row = rows[idx];
     if (row._isNew) {
       startEditSnapshot();
@@ -203,9 +210,15 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh mục Vật tư</Typography>
         <Stack direction="row" spacing={1}>
-          {!readOnly && (
+          {!readOnly && canCreateDelete && (
             <>
               <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
+          {!readOnly && !canCreateDelete && (
+            <>
               <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
               <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
             </>
@@ -240,7 +253,7 @@ const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
                   <TextField size="small" type="number" value={row.SoLuongTon} onChange={(e) => handleFieldChange(idx, 'SoLuongTon', Number(e.target.value))} disabled={readOnly} />
                 </TableCell>
                 <TableCell align="right">
-                  {!readOnly && (
+                  {!readOnly && canCreateDelete && (
                     <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
                   )}
                 </TableCell>

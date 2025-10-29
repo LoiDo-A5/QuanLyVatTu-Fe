@@ -8,6 +8,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 interface ReceiptsInProps {
   branch: 'CN1' | 'CN2';
   readOnly?: boolean;
+  canCreateDelete?: boolean;
 }
 
 interface PNMasterForm {
@@ -27,7 +28,7 @@ interface PNDetailRow {
 const emptyMaster = (): PNMasterForm => ({ MAPN: '', MasoDDH: '', MANV: '', MAKHO: '' });
 const newDetail = (): PNDetailRow => ({ MAVT: '', SOLUONG: 1, DONGIA: 0, __id: `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}` });
 
-const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => {
+const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false, canCreateDelete = true }) => {
   const [list, setList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<any[]>([]);
@@ -100,13 +101,13 @@ const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => 
   };
 
   const addDetail = () => {
-    if (readOnly) return;
+    if (!canCreateDelete) return;
     startSnapshot();
     setDetails(prev => [...prev, newDetail()]);
   };
 
   const removeDetail = (idx: number) => {
-    if (readOnly) return;
+    if (!canCreateDelete) return;
     startSnapshot();
     setDetails(prev => prev.filter((_, i) => i !== idx));
   };
@@ -145,7 +146,7 @@ const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => 
   };
 
   const handleSave = async () => {
-    if (readOnly) return;
+    if (!canCreateDelete) return;
     if (!validate()) return;
     setLoading(true);
     try {
@@ -175,7 +176,7 @@ const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => 
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Phiếu nhập (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
-          {!readOnly && (
+          {!readOnly && canCreateDelete && (
             <>
               <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
               <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
@@ -214,7 +215,7 @@ const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => 
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
               <Typography variant="subtitle1">Chi tiết</Typography>
-              {!readOnly && (
+              {!readOnly && canCreateDelete && (
                 <Button startIcon={<AddIcon />} size="small" onClick={addDetail}>Thêm dòng</Button>
               )}
             </Stack>
@@ -249,7 +250,7 @@ const ReceiptsIn: React.FC<ReceiptsInProps> = ({ branch, readOnly = false }) => 
                         <TextField size="small" type="number" inputProps={{ min:0, step: 0.01 }} value={d.DONGIA} onChange={(e)=>handleDetailChange(idx,'DONGIA', e.target.value)} disabled={readOnly} />
                       </TableCell>
                       <TableCell align="right">
-                        {!readOnly && (
+                        {!readOnly && canCreateDelete && (
                           <IconButton size="small" onClick={()=>removeDetail(idx)}><DeleteIcon fontSize="small" /></IconButton>
                         )}
                       </TableCell>

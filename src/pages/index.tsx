@@ -97,29 +97,34 @@ const HomePage: React.FC = () => {
                                 <Tab label="Phiếu nhập" value="receipts-in" />
                                 <Tab label="Phiếu xuất" value="receipts-out" />
                             </Tabs>
-                            {(role.isCongTy || role.isAdmin) ? (
+                            {(role.isCongTy || role.isAdmin || role.isUser) ? (
                                 <BranchSelector branch={branch} onChange={async (b) => {
                                     setBranch(b);
                                     try { reactLocalStorage.set('activeBranch', b); } catch (_) {}
-                                    try {
-                                        const postUrl = 'http://localhost:8000/api/qlvt/health/set-branch/';
-                                        console.log('[health/set-branch] POST', postUrl, { branch: b });
-                                        const accessToken = reactLocalStorage.get('accessToken');
-                                        const resp = await fetch(postUrl, {
-                                            method: 'POST',
-                                            credentials: 'include',
-                                            headers: {
-                                                'Content-Type': 'application/json',
-                                                ...(typeof accessToken === 'string' && accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
-                                            },
-                                            body: JSON.stringify({ branch: b }),
-                                        });
-                                        console.log('[health/set-branch] status', resp.status);
-                                        if (!resp.ok) {
-                                            const text = await resp.text().catch(() => '');
-                                            console.log('[health/set-branch] body', text);
+                                    // Only CongTy/Admin can POST set-branch to backend
+                                    if (role.isCongTy || role.isAdmin) {
+                                        try {
+                                            const postUrl = 'http://localhost:8000/api/qlvt/health/set-branch/';
+                                            console.log('[health/set-branch] POST', postUrl, { branch: b });
+                                            const accessToken = reactLocalStorage.get('accessToken');
+                                            const resp = await fetch(postUrl, {
+                                                method: 'POST',
+                                                credentials: 'include',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    ...(typeof accessToken === 'string' && accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+                                                },
+                                                body: JSON.stringify({ branch: b }),
+                                            });
+                                            console.log('[health/set-branch] status', resp.status);
+                                            if (!resp.ok) {
+                                                const text = await resp.text().catch(() => '');
+                                                console.log('[health/set-branch] body', text);
+                                            }
+                                        } catch (e) {
+                                            console.log('[health/set-branch] error', e);
                                         }
-                                    } catch (_) {}
+                                    }
                                 }} />
                             ) : (
                                 <Typography variant="body2" sx={{ px: 2 }}>Chi nhánh: {branch}</Typography>
@@ -129,27 +134,27 @@ const HomePage: React.FC = () => {
 
                     {/* Placeholders for future implementations */}
                     {tab === 'employees' && (
-                        <Employees branch={branch} readOnly={role.isCongTy && !role.isAdmin} />
+                        <Employees branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
 
                     {tab === 'materials' && (
-                        <Materials readOnly={role.isCongTy && !role.isAdmin} />
+                        <Materials readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
 
                     {tab === 'warehouses' && (
-                        <Warehouses branch={branch} readOnly={role.isCongTy && !role.isAdmin} />
+                        <Warehouses branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
 
                     {tab === 'orders' && (
-                        <Orders branch={branch} readOnly={role.isCongTy && !role.isAdmin} />
+                        <Orders branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
 
                     {tab === 'receipts-in' && (
-                        <ReceiptsIn branch={branch} readOnly={role.isCongTy && !role.isAdmin} />
+                        <ReceiptsIn branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
 
                     {tab === 'receipts-out' && (
-                        <ReceiptsOut branch={branch} readOnly={role.isCongTy && !role.isAdmin} />
+                        <ReceiptsOut branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
                     )}
                 </Container>
             </Box>

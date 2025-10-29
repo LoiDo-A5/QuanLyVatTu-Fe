@@ -15,6 +15,7 @@ export interface WarehouseRow {
 interface WarehousesProps {
   branch: 'CN1' | 'CN2';
   readOnly?: boolean;
+  canCreateDelete?: boolean;
 }
 
 const emptyRow = (branch: 'CN1' | 'CN2'): WarehouseRow => ({
@@ -25,7 +26,7 @@ const emptyRow = (branch: 'CN1' | 'CN2'): WarehouseRow => ({
   _isNew: true,
 });
 
-const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => {
+const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false, canCreateDelete = true }) => {
   const [rows, setRows] = useState<WarehouseRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, WarehouseRow>>({}); // key by MAKHO or new-index
@@ -77,7 +78,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
   };
 
   const handleAdd = () => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     startEditSnapshot();
     const id = `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
     setRows(prev => [{ ...emptyRow(branch), __id: id }, ...prev]);
@@ -103,7 +104,14 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
 
   const handleSave = async () => {
     if (readOnly) return;
-    const changed = Object.values(editing);
+    let changed = Object.values(editing);
+    if (!canCreateDelete) {
+      changed = changed.filter(r => !r._isNew);
+      if (!changed.length) {
+        ToastTopHelper.success('Không có thay đổi để ghi');
+        return;
+      }
+    }
     if (!changed.length) {
       ToastTopHelper.success('Không có thay đổi để ghi');
       return;
@@ -132,8 +140,10 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
           MACN: branch,
         };
         if (item._isNew) {
-          const { success } = await qlvtWarehouses.create(payload, branch);
-          if (!success) throw new Error('Create kho thất bại');
+          if (canCreateDelete) {
+            const { success } = await qlvtWarehouses.create(payload, branch);
+            if (!success) throw new Error('Create kho thất bại');
+          }
         } else {
           const { success } = await qlvtWarehouses.update(item.MAKHO, payload, branch);
           if (!success) throw new Error('Update kho thất bại');
@@ -151,7 +161,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
   };
 
   const handleDelete = async (idx: number) => {
-    if (readOnly) return;
+    if (readOnly || !canCreateDelete) return;
     const row = rows[idx];
     if (row._isNew) {
       startEditSnapshot();
@@ -189,9 +199,15 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh mục Kho (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
-          {!readOnly && (
+          {!readOnly && canCreateDelete && (
             <>
               <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
+          {!readOnly && !canCreateDelete && (
+            <>
               <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
               <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
             </>
@@ -226,7 +242,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => 
                   <TextField size="small" value={branch} disabled />
                 </TableCell>
                 <TableCell align="right">
-                  {!readOnly && (
+                  {!readOnly && canCreateDelete && (
                     <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
                   )}
                 </TableCell>

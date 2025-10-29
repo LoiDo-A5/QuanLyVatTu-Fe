@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { Avatar, Box, Divider, IconButton, Menu, MenuItem, Tooltip } from '@mui/material';
+import { Avatar, Box, Chip, Divider, IconButton, Menu, MenuItem, Stack, Tooltip } from '@mui/material';
 import Image from 'next/image';
 import Logo from "../../images/logo.png";
 import { useDispatch, useSelector } from 'react-redux';
@@ -21,6 +21,7 @@ const HeaderPage: React.FC = () => {
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [isClient, setIsClient] = useState(false);
+  const [roleInfo, setRoleInfo] = useState<{ groups: string[]; active_branch?: string; is_admin?: boolean; is_congty?: boolean; is_chinhanh?: boolean; is_user?: boolean }>({ groups: [] });
 
   const open = Boolean(anchorEl);
 
@@ -44,6 +45,31 @@ const HeaderPage: React.FC = () => {
 
   useEffect(() => {
     setIsClient(true);
+    // Load role/group/branch info for the account menu
+    const loadMe = async () => {
+      try {
+        const url = 'http://localhost:8000/api/qlvt/health/me/';
+        const headers: Record<string, string> = { 'Accept': 'application/json' };
+        try {
+          if (typeof window !== 'undefined') {
+            const accessToken = localStorage.getItem('accessToken') || '';
+            if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+          }
+        } catch (_) {}
+        const res = await fetch(url, { method: 'GET', credentials: 'include', headers });
+        if (!res.ok) return;
+        const data = await res.json();
+        setRoleInfo({
+          groups: Array.isArray(data?.groups) ? data.groups : [],
+          active_branch: data?.active_branch,
+          is_admin: !!data?.is_admin,
+          is_congty: !!data?.is_congty,
+          is_chinhanh: !!data?.is_chinhanh,
+          is_user: !!data?.is_user,
+        });
+      } catch (_) {}
+    };
+    loadMe();
   }, []);
 
 
@@ -114,6 +140,24 @@ const HeaderPage: React.FC = () => {
               </div>
 
               <Divider />
+
+              {/* Role info: groups and active branch */}
+              <Box sx={{ px: 2, py: 1 }}>
+                <Stack spacing={1}>
+                  <Box sx={{ fontSize: 12, color: 'text.secondary' }}>Nhóm quyền</Box>
+                  <Stack direction="row" spacing={1} flexWrap="wrap">
+                    {(roleInfo.groups && roleInfo.groups.length > 0) ? (
+                      roleInfo.groups.map((g) => (
+                        <Chip key={g} size="small" label={g} />
+                      ))
+                    ) : (
+                      <Chip size="small" label="ADMIN" />
+                    )}
+                  </Stack>
+                  {/* <Box sx={{ fontSize: 12, color: 'text.secondary', mt: 1 }}>Chi nhánh đang hoạt động</Box>
+                  <Chip size="small" color="primary" label={roleInfo.active_branch || 'N/A'} /> */}
+                </Stack>
+              </Box>
 
 
               <MenuItem onClick={handleLogOut}>{'Đăng xuất'}</MenuItem>
