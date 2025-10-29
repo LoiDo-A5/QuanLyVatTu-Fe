@@ -14,7 +14,7 @@ const FooterPage: React.FC = () => {
               Giới Thiệu
             </Typography>
             <Typography variant="body2">
-              Một nền tảng xử lý ảnh
+              Một nền tảng Quản lý vật tư
             </Typography>
           </Grid>
 
@@ -35,7 +35,7 @@ const FooterPage: React.FC = () => {
               Cập Nhật Tin Tức Cùng Chúng Tôi
             </Typography>
             <Typography variant="body2">
-              Theo Dõi Chúng Tôi Để Cập Nhật Tin Tức Mới Nhất Về Phần Mềm Xử Lý Ảnh
+              Theo Dõi Chúng Tôi Để Cập Nhật Tin Tức Mới Nhất Về Phần Mềm Quản lý vật tư
             </Typography>
             {/* Add social media icons or links here */}
           </Grid>
@@ -43,7 +43,7 @@ const FooterPage: React.FC = () => {
 
         <div className={classes.bottomText}>
           <Typography variant="body2" color="textSecondary" align="center">
-            &copy; 2025 Manage Student. All rights reserved.
+            &copy; 2025 QLVT. All rights reserved.
           </Typography>
         </div>
       </Container>
