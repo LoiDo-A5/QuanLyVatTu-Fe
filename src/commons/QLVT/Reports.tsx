@@ -18,7 +18,7 @@ interface EmployeeRow {
   MACN: string;
 }
 
-type ReportType = 'employees' | 'materials' | 'monthly' | 'ordersNoReceipts' | 'employeeActivity';
+type ReportType = 'employees' | 'materials' | 'monthly' | 'ordersNoReceipts' | 'employeeActivity' | 'summaryIO';
 
 const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
   const [loading, setLoading] = useState(false);
@@ -43,6 +43,8 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
     setRows([]);
     setErr('');
   }, [reportType]);
+  // Totals for summaryIO
+  const [summaryTotals, setSummaryTotals] = useState<{ from?: string; to?: string; total_import?: number; total_export?: number } | null>(null);
 
   // Employee list for employee activity report
   const [employees, setEmployees] = useState<Array<{ MANV:number; HO:string; TEN:string }>>([]);
@@ -90,6 +92,9 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
         }
         const params = new URLSearchParams({ manv: String(selectedEmp), from: dateFrom, to: dateTo });
         url = `${base}/employee-activity/?${params.toString()}`;
+      } else if (reportType === 'summaryIO') {
+        const params = new URLSearchParams({ from: dateFrom, to: dateTo });
+        url = `${base}/summary-io/?${params.toString()}`;
       } else {
         // orders without receipts
         url = `${base}/orders-no-receipts/`;
@@ -108,6 +113,10 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
         const data = await res.json();
         if (reportType === 'employeeActivity') {
           setRows([data]);
+        } else if (reportType === 'summaryIO') {
+          // API returns results array and totals
+          setRows(Array.isArray(data?.results) ? data.results : []);
+          setSummaryTotals({ from: data?.from, to: data?.to, total_import: data?.total_import, total_export: data?.total_export });
         } else {
           const list = Array.isArray(data?.results) ? data.results : [];
           setRows(list);
@@ -127,6 +136,7 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
     else if (reportType === 'materials') headers = ['MAVT','TENVT','DVT','SoLuongTon'];
     else if (reportType === 'monthly') headers = ['ThangNam','TENVT','TongSoLuong','TongTriGia'];
     else if (reportType === 'ordersNoReceipts') headers = ['MasoDDH','NgayLap','NhaCC','HoTenNhanVien','TenVatTu','SoLuongDat','DonGia'];
+    else if (reportType === 'summaryIO') headers = ['Ngay','Nhap','TyLeNhap(%)','Xuat','TyLeXuat(%)'];
     else headers = ['Ngay','SoPhieu','LoaiPhieu','KhachHang','TenVatTu','SoLuong','DonGia','TriGia'];
 
     const lines = [headers.join(',')].concat(
@@ -142,6 +152,8 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
                 ]
               : reportType === 'ordersNoReceipts'
                 ? [r.MasoDDH, r.NgayLap || '', r.NhaCC || '', r.HoTenNhanVien || '', r.TenVatTu || '', r.SoLuongDat || 0, r.DonGia || 0]
+                : reportType === 'summaryIO'
+                  ? [r.date || '', r.import_amount || 0, (r.import_percent ?? 0).toFixed(2), r.export_amount || 0, (r.export_percent ?? 0).toFixed(2)]
                 : (
                     // employee activity: flatten sections
                     (() => {
@@ -195,7 +207,9 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
           ? `monthly_${ioType}_${monthFrom}_${monthTo}.csv`
           : reportType === 'ordersNoReceipts'
             ? 'orders_no_receipts.csv'
-            : 'employee_activity.csv';
+            : reportType === 'summaryIO'
+              ? 'summary_io.csv'
+              : 'employee_activity.csv';
     a.href = url; a.download = name; a.click();
     URL.revokeObjectURL(url);
   };
@@ -213,6 +227,7 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
               <MenuItem value="monthly">Bảng kê nhập/xuất theo tháng</MenuItem>
               <MenuItem value="ordersNoReceipts">Đơn đặt hàng chưa có phiếu nhập</MenuItem>
               <MenuItem value="employeeActivity">Hoạt động nhân viên</MenuItem>
+              <MenuItem value="summaryIO">Tổng hợp nhập xuất</MenuItem>
             </Select>
           </FormControl>
           {reportType === 'employees' && (canPickBranch ? (
@@ -253,6 +268,16 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
                   ))}
                 </Select>
               </FormControl>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography variant="body2">Từ ngày</Typography>
+                <input type="date" value={dateFrom} onChange={(e)=> setDateFrom(e.target.value)} />
+                <Typography variant="body2">Đến ngày</Typography>
+                <input type="date" value={dateTo} onChange={(e)=> setDateTo(e.target.value)} />
+              </Box>
+            </>
+          )}
+          {reportType === 'summaryIO' && (
+            <>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2">Từ ngày</Typography>
                 <input type="date" value={dateFrom} onChange={(e)=> setDateFrom(e.target.value)} />
@@ -307,6 +332,14 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
                 <TableCell align="right">Số lượng đặt</TableCell>
                 <TableCell align="right">Đơn giá</TableCell>
               </TableRow>
+            ) : reportType === 'summaryIO' ? (
+              <TableRow>
+                <TableCell>Ngày</TableCell>
+                <TableCell align="right">Nhập</TableCell>
+                <TableCell align="right">Tỷ lệ</TableCell>
+                <TableCell align="right">Xuất</TableCell>
+                <TableCell align="right">Tỷ lệ</TableCell>
+              </TableRow>
             ) : (
               <TableRow>
                 <TableCell>Ngày</TableCell>
@@ -356,6 +389,14 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
                   <TableCell align="right">{r.SoLuongDat}</TableCell>
                   <TableCell align="right">{r.DonGia}</TableCell>
                 </TableRow>
+              ) : reportType === 'summaryIO' ? (
+                <TableRow key={r.date}>
+                  <TableCell>{r.date}</TableCell>
+                  <TableCell align="right">{r.import_amount}</TableCell>
+                  <TableCell align="right">{(r.import_percent ?? 0).toFixed(2)}%</TableCell>
+                  <TableCell align="right">{r.export_amount}</TableCell>
+                  <TableCell align="right">{(r.export_percent ?? 0).toFixed(2)}%</TableCell>
+                </TableRow>
               ) : (
                 // employee activity complex rendering: per section
                 <React.Fragment key={r.manv || 'emp-act'}>
@@ -399,6 +440,15 @@ const Reports: React.FC<ReportsProps> = ({ branch, canPickBranch }) => {
                 </React.Fragment>
               )
             ))}
+            {reportType === 'summaryIO' && summaryTotals && (
+              <TableRow>
+                <TableCell><b>CỘNG</b></TableCell>
+                <TableCell align="right"><b>{summaryTotals.total_import ?? 0}</b></TableCell>
+                <TableCell></TableCell>
+                <TableCell align="right"><b>{summaryTotals.total_export ?? 0}</b></TableCell>
+                <TableCell></TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </TableContainer>
