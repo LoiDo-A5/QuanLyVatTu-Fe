@@ -9,6 +9,7 @@ import Warehouses from '@/commons/QLVT/Warehouses';
 import Orders from '@/commons/QLVT/Orders';
 import ReceiptsIn from '@/commons/QLVT/ReceiptsIn';
 import ReceiptsOut from '@/commons/QLVT/ReceiptsOut';
+import Reports from '@/commons/QLVT/Reports';
 import { reactLocalStorage } from 'reactjs-localstorage';
 
 const HomePage: React.FC = () => {
@@ -96,6 +97,7 @@ const HomePage: React.FC = () => {
                                 <Tab label="Đơn đặt hàng" value="orders" />
                                 <Tab label="Phiếu nhập" value="receipts-in" />
                                 <Tab label="Phiếu xuất" value="receipts-out" />
+                                <Tab label="Báo cáo" value="reports" />
                             </Tabs>
                             {(role.isCongTy || role.isAdmin || role.isUser) ? (
                                 <BranchSelector branch={branch} onChange={async (b) => {
@@ -155,6 +157,10 @@ const HomePage: React.FC = () => {
 
                     {tab === 'receipts-out' && (
                         <ReceiptsOut branch={branch} readOnly={role.isCongTy && !role.isAdmin} canCreateDelete={!role.isUser} />
+                    )}
+
+                    {tab === 'reports' && (
+                        <Reports branch={branch} canPickBranch={role.isCongTy || role.isAdmin} />
                     )}
                 </Container>
             </Box>
