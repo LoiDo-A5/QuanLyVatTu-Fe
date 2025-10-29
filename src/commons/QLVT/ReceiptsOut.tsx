@@ -7,6 +7,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 
 interface ReceiptsOutProps {
   branch: 'CN1' | 'CN2';
+  readOnly?: boolean;
 }
 
 interface PXMasterForm {
@@ -26,7 +27,7 @@ interface PXDetailRow {
 const emptyMaster = (): PXMasterForm => ({ MAPX: '', HOTENKH: '', MANV: '', MAKHO: '' });
 const newDetail = (): PXDetailRow => ({ MAVT: '', SOLUONG: 1, DONGIA: 0, __id: `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}` });
 
-const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
+const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch, readOnly = false }) => {
   const [list, setList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -71,6 +72,7 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
   };
 
   const handleMasterChange = (field: keyof PXMasterForm, value: any) => {
+    if (readOnly) return;
     startSnapshot();
     setMaster(prev => {
       if (field === 'MAPX') return { ...prev, MAPX: String(value || '').toUpperCase().slice(0, 8) };
@@ -82,6 +84,7 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
   };
 
   const handleDetailChange = (idx: number, field: keyof PXDetailRow, value: any) => {
+    if (readOnly) return;
     startSnapshot();
     setDetails(prev => {
       const next = [...prev];
@@ -94,16 +97,19 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
   };
 
   const addDetail = () => {
+    if (readOnly) return;
     startSnapshot();
     setDetails(prev => [...prev, newDetail()]);
   };
 
   const removeDetail = (idx: number) => {
+    if (readOnly) return;
     startSnapshot();
     setDetails(prev => prev.filter((_, i) => i !== idx));
   };
 
   const handleUndo = () => {
+    if (readOnly) return;
     if (snapshotRef.current) {
       setMaster(snapshotRef.current.master);
       setDetails(snapshotRef.current.details);
@@ -136,6 +142,7 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
   };
 
   const handleSave = async () => {
+    if (readOnly) return;
     if (!validate()) return;
     setLoading(true);
     try {
@@ -165,9 +172,13 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Phiếu xuất (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
+          {!readOnly && (
+            <>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
           <Button variant="outlined" size="small" color="error" onClick={handleReload}>Reload</Button>
-          <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
-          <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
         </Stack>
       </Stack>
 
@@ -176,14 +187,14 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Typography variant="subtitle1" gutterBottom>Thông tin chính</Typography>
             <Stack spacing={2}>
-              <TextField label="Mã PX" size="small" value={master.MAPX} inputProps={{ maxLength: 8 }} onChange={(e)=>handleMasterChange('MAPX', e.target.value)} />
-              <TextField label="Họ tên KH" size="small" value={master.HOTENKH} onChange={(e)=>handleMasterChange('HOTENKH', e.target.value)} />
-              <TextField select label="Nhân viên" size="small" value={master.MANV} onChange={(e)=>handleMasterChange('MANV', e.target.value)}>
+              <TextField label="Mã PX" size="small" value={master.MAPX} inputProps={{ maxLength: 8 }} onChange={(e)=>handleMasterChange('MAPX', e.target.value)} disabled={readOnly} />
+              <TextField label="Họ tên KH" size="small" value={master.HOTENKH} onChange={(e)=>handleMasterChange('HOTENKH', e.target.value)} disabled={readOnly} />
+              <TextField select label="Nhân viên" size="small" value={master.MANV} onChange={(e)=>handleMasterChange('MANV', e.target.value)} disabled={readOnly}>
                 {employees.map((nv:any)=> (
                   <MenuItem key={nv.MANV} value={nv.MANV}>{nv.MANV} - {nv.HO} {nv.TEN}</MenuItem>
                 ))}
               </TextField>
-              <TextField select label="Kho" size="small" value={master.MAKHO} onChange={(e)=>handleMasterChange('MAKHO', e.target.value)}>
+              <TextField select label="Kho" size="small" value={master.MAKHO} onChange={(e)=>handleMasterChange('MAKHO', e.target.value)} disabled={readOnly}>
                 {warehouses.map((k:any)=> (
                   <MenuItem key={k.MAKHO} value={k.MAKHO}>{k.MAKHO} - {k.TENKHO}</MenuItem>
                 ))}
@@ -196,7 +207,9 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
               <Typography variant="subtitle1">Chi tiết</Typography>
-              <Button startIcon={<AddIcon />} size="small" onClick={addDetail}>Thêm dòng</Button>
+              {!readOnly && (
+                <Button startIcon={<AddIcon />} size="small" onClick={addDetail}>Thêm dòng</Button>
+              )}
             </Stack>
             <TableContainer>
               <Table size="small">
@@ -213,7 +226,7 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
                   {details.map((d, idx)=> (
                     <TableRow key={d.__id}>
                       <TableCell>
-                        <TextField select size="small" value={d.MAVT} onChange={(e)=>handleDetailChange(idx,'MAVT', e.target.value)}>
+                        <TextField select size="small" value={d.MAVT} onChange={(e)=>handleDetailChange(idx,'MAVT', e.target.value)} disabled={readOnly}>
                           {materials.map((vt:any)=> (
                             <MenuItem key={vt.MAVT} value={vt.MAVT}>{vt.MAVT}</MenuItem>
                           ))}
@@ -223,13 +236,15 @@ const ReceiptsOut: React.FC<ReceiptsOutProps> = ({ branch }) => {
                         <Typography variant="body2">{materials.find((vt:any)=> vt.MAVT===d.MAVT)?.TENVT || ''}</Typography>
                       </TableCell>
                       <TableCell align="right">
-                        <TextField size="small" type="number" inputProps={{ min:1 }} value={d.SOLUONG} onChange={(e)=>handleDetailChange(idx,'SOLUONG', e.target.value)} />
+                        <TextField size="small" type="number" inputProps={{ min:1 }} value={d.SOLUONG} onChange={(e)=>handleDetailChange(idx,'SOLUONG', e.target.value)} disabled={readOnly} />
                       </TableCell>
                       <TableCell align="right">
-                        <TextField size="small" type="number" inputProps={{ min:0, step: 0.01 }} value={d.DONGIA} onChange={(e)=>handleDetailChange(idx,'DONGIA', e.target.value)} />
+                        <TextField size="small" type="number" inputProps={{ min:0, step: 0.01 }} value={d.DONGIA} onChange={(e)=>handleDetailChange(idx,'DONGIA', e.target.value)} disabled={readOnly} />
                       </TableCell>
                       <TableCell align="right">
-                        <IconButton size="small" onClick={()=>removeDetail(idx)}><DeleteIcon fontSize="small" /></IconButton>
+                        {!readOnly && (
+                          <IconButton size="small" onClick={()=>removeDetail(idx)}><DeleteIcon fontSize="small" /></IconButton>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

@@ -12,7 +12,10 @@ function withBranchHeaders(options = {}, branch) {
 
 // Employees (NhanVien)
 export const qlvtEmployees = {
-  list: (branch) => axiosGet(API.QLVT.NHAN_VIEN, withBranchHeaders({}, branch)),
+  list: (branch) => {
+    const url = branch ? `${API.QLVT.NHAN_VIEN}?macn=${encodeURIComponent(branch)}` : API.QLVT.NHAN_VIEN;
+    return axiosGet(url, withBranchHeaders({}, branch));
+  },
   create: (payload, branch) => axiosPost(API.QLVT.NHAN_VIEN, { ...payload, MACN: branch }, withBranchHeaders({
     headers: { 'Content-Type': 'application/json' },
   }, branch)),
@@ -32,7 +35,10 @@ export const qlvtMaterials = {
 
 // Warehouses (Kho)
 export const qlvtWarehouses = {
-  list: (branch) => axiosGet(API.QLVT.KHO, withBranchHeaders({}, branch)),
+  list: (branch) => {
+    const url = branch ? `${API.QLVT.KHO}?macn=${encodeURIComponent(branch)}` : API.QLVT.KHO;
+    return axiosGet(url, withBranchHeaders({}, branch));
+  },
   create: (payload, branch) => axiosPost(API.QLVT.KHO, { ...payload, MACN: branch }, withBranchHeaders({ headers: { 'Content-Type': 'application/json' } }, branch)),
   update: (id, payload, branch) => axiosPut(`${API.QLVT.KHO}${id}/`, { ...payload, MACN: branch }, withBranchHeaders({ headers: { 'Content-Type': 'application/json' } }, branch)),
   remove: (id, branch) => axiosDelete(`${API.QLVT.KHO}${id}/`, withBranchHeaders({}, branch)),

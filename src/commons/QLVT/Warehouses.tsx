@@ -14,6 +14,7 @@ export interface WarehouseRow {
 
 interface WarehousesProps {
   branch: 'CN1' | 'CN2';
+  readOnly?: boolean;
 }
 
 const emptyRow = (branch: 'CN1' | 'CN2'): WarehouseRow => ({
@@ -24,7 +25,7 @@ const emptyRow = (branch: 'CN1' | 'CN2'): WarehouseRow => ({
   _isNew: true,
 });
 
-const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
+const Warehouses: React.FC<WarehousesProps> = ({ branch, readOnly = false }) => {
   const [rows, setRows] = useState<WarehouseRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, WarehouseRow>>({}); // key by MAKHO or new-index
@@ -76,6 +77,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
   };
 
   const handleAdd = () => {
+    if (readOnly) return;
     startEditSnapshot();
     const id = `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
     setRows(prev => [{ ...emptyRow(branch), __id: id }, ...prev]);
@@ -88,6 +90,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
   };
 
   const handleUndo = () => {
+    if (readOnly) return;
     if (snapshotRef.current) {
       setRows(snapshotRef.current);
       snapshotRef.current = null;
@@ -99,6 +102,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
   };
 
   const handleSave = async () => {
+    if (readOnly) return;
     const changed = Object.values(editing);
     if (!changed.length) {
       ToastTopHelper.success('Không có thay đổi để ghi');
@@ -147,6 +151,7 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
   };
 
   const handleDelete = async (idx: number) => {
+    if (readOnly) return;
     const row = rows[idx];
     if (row._isNew) {
       startEditSnapshot();
@@ -184,10 +189,14 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh mục Kho (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+          {!readOnly && (
+            <>
+              <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
           <Button variant="outlined" size="small" color="error" onClick={handleReload}>Reload</Button>
-          <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
-          <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
         </Stack>
       </Stack>
 
@@ -205,19 +214,21 @@ const Warehouses: React.FC<WarehousesProps> = ({ branch }) => {
             {rows.map((row, idx) => (
               <TableRow key={row.__id || row.MAKHO || `new-${idx}`}>
                 <TableCell>
-                  <TextField size="small" required inputProps={{ maxLength: 4 }} value={row.MAKHO} disabled={!row._isNew} onChange={(e) => handleFieldChange(idx, 'MAKHO', e.target.value)} />
+                  <TextField size="small" required inputProps={{ maxLength: 4 }} value={row.MAKHO} disabled={!row._isNew || readOnly} onChange={(e) => handleFieldChange(idx, 'MAKHO', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" required value={row.TENKHO} onChange={(e) => handleFieldChange(idx, 'TENKHO', e.target.value)} />
+                  <TextField size="small" required value={row.TENKHO} onChange={(e) => handleFieldChange(idx, 'TENKHO', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.DIACHI || ''} onChange={(e) => handleFieldChange(idx, 'DIACHI', e.target.value)} />
+                  <TextField size="small" value={row.DIACHI || ''} onChange={(e) => handleFieldChange(idx, 'DIACHI', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
                   <TextField size="small" value={branch} disabled />
                 </TableCell>
                 <TableCell align="right">
-                  <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  {!readOnly && (
+                    <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

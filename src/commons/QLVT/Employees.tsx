@@ -18,6 +18,7 @@ export interface EmployeeRow {
 
 interface EmployeesProps {
   branch: 'CN1' | 'CN2';
+  readOnly?: boolean;
 }
 
 const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
@@ -32,7 +33,7 @@ const emptyRow = (branch: 'CN1' | 'CN2'): EmployeeRow => ({
   _isNew: true,
 });
 
-const Employees: React.FC<EmployeesProps> = ({ branch }) => {
+const Employees: React.FC<EmployeesProps> = ({ branch, readOnly = false }) => {
   const [rows, setRows] = useState<EmployeeRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, EmployeeRow>>({}); // key by MANV or 'new-index'
@@ -75,6 +76,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch }) => {
   };
 
   const handleAdd = () => {
+    if (readOnly) return;
     startEditSnapshot();
     setRows(prev => [emptyRow(branch), ...prev]);
   };
@@ -85,8 +87,21 @@ const Employees: React.FC<EmployeesProps> = ({ branch }) => {
     fetchList();
   };
 
+  const handleUndo = () => {
+    if (readOnly) return;
+    if (snapshotRef.current) {
+      setRows(snapshotRef.current);
+      snapshotRef.current = null;
+      setEditing({});
+      ToastTopHelper.success('Đã hoàn tác thay đổi tạm thời');
+    } else {
+      ToastTopHelper.success('Không có thay đổi để hoàn tác');
+    }
+  };
+
 
   const handleSave = async () => {
+    if (readOnly) return;
     const changed = Object.values(editing);
     if (changed.length === 0) {
       ToastTopHelper.success('Không có thay đổi để ghi');
@@ -155,6 +170,7 @@ const Employees: React.FC<EmployeesProps> = ({ branch }) => {
   };
 
   const handleDelete = async (idx: number) => {
+    if (readOnly) return;
     const row = rows[idx];
     if (row.MANV == null) {
       // just remove unsaved new row
@@ -189,9 +205,14 @@ const Employees: React.FC<EmployeesProps> = ({ branch }) => {
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh sách Nhân viên (CN: {branch})</Typography>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+          {!readOnly && (
+            <>
+              <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
           <Button variant="outlined" size="small" color="error" onClick={() => handleReload()}>Reload</Button>
-          <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
         </Stack>
       </Stack>
 
@@ -209,28 +230,30 @@ const Employees: React.FC<EmployeesProps> = ({ branch }) => {
             {rows.map((row, idx) => (
               <TableRow key={row.MANV ?? `new-${idx}`}>
                 <TableCell>
-                  <TextField size="small" value={row.CMND} onChange={(e) => handleFieldChange(idx, 'CMND', e.target.value)} />
+                  <TextField size="small" value={row.CMND} onChange={(e) => handleFieldChange(idx, 'CMND', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.HO} onChange={(e) => handleFieldChange(idx, 'HO', e.target.value)} />
+                  <TextField size="small" value={row.HO} onChange={(e) => handleFieldChange(idx, 'HO', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.TEN} onChange={(e) => handleFieldChange(idx, 'TEN', e.target.value)} />
+                  <TextField size="small" value={row.TEN} onChange={(e) => handleFieldChange(idx, 'TEN', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" value={row.DIACHI || ''} onChange={(e) => handleFieldChange(idx, 'DIACHI', e.target.value)} />
+                  <TextField size="small" value={row.DIACHI || ''} onChange={(e) => handleFieldChange(idx, 'DIACHI', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" placeholder="YYYY-MM-DD" value={row.NGAYSINH || ''} onChange={(e) => handleFieldChange(idx, 'NGAYSINH', e.target.value)} />
+                  <TextField size="small" placeholder="YYYY-MM-DD" value={row.NGAYSINH || ''} onChange={(e) => handleFieldChange(idx, 'NGAYSINH', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" type="number" value={row.LUONG} onChange={(e) => handleFieldChange(idx, 'LUONG', Number(e.target.value))} />
+                  <TextField size="small" type="number" value={row.LUONG} onChange={(e) => handleFieldChange(idx, 'LUONG', Number(e.target.value))} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
                   <TextField size="small" value={branch} disabled />
                 </TableCell>
                 <TableCell align="right">
-                  <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  {!readOnly && (
+                    <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

@@ -20,7 +20,11 @@ const emptyRow: MaterialRow = {
   _isNew: true,
 };
 
-const Materials: React.FC = () => {
+interface MaterialsProps {
+  readOnly?: boolean;
+}
+
+const Materials: React.FC<MaterialsProps> = ({ readOnly = false }) => {
   const [rows, setRows] = useState<MaterialRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Record<string, MaterialRow>>({}); // key by MAVT or 'new-index'
@@ -77,6 +81,7 @@ const Materials: React.FC = () => {
   };
 
   const handleAdd = () => {
+    if (readOnly) return;
     startEditSnapshot();
     const id = `row_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
     setRows(prev => [{ ...emptyRow, __id: id }, ...prev]);
@@ -89,6 +94,7 @@ const Materials: React.FC = () => {
   };
 
   const handleUndo = () => {
+    if (readOnly) return;
     if (snapshotRef.current) {
       setRows(snapshotRef.current);
       snapshotRef.current = null;
@@ -100,6 +106,7 @@ const Materials: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (readOnly) return;
     const changed = Object.values(editing);
 
     console.log('changed', changed)
@@ -158,6 +165,7 @@ const Materials: React.FC = () => {
   };
 
   const handleDelete = async (idx: number) => {
+    if (readOnly) return;
     const row = rows[idx];
     if (row._isNew) {
       startEditSnapshot();
@@ -195,10 +203,14 @@ const Materials: React.FC = () => {
       <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
         <Typography variant="h6">Danh mục Vật tư</Typography>
         <Stack direction="row" spacing={1}>
-          <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+          {!readOnly && (
+            <>
+              <Button variant="contained" size="small" onClick={handleAdd}>Thêm</Button>
+              <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
+              <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
+            </>
+          )}
           <Button variant="outlined" size="small" color="error" onClick={handleReload}>Reload</Button>
-          <Button variant="outlined" size="small" onClick={handleUndo}>Undo</Button>
-          <Button variant="contained" size="small" color="success" onClick={handleSave}>Ghi</Button>
         </Stack>
       </Stack>
 
@@ -216,19 +228,21 @@ const Materials: React.FC = () => {
             {rows.map((row, idx) => (
               <TableRow key={row.MAVT || `new-${idx}`}>
                 <TableCell>
-                  <TextField size="small" required inputProps={{ maxLength: 4 }} value={row.MAVT} disabled={!row._isNew} onChange={(e) => handleFieldChange(idx, 'MAVT', e.target.value)} />
+                  <TextField size="small" required inputProps={{ maxLength: 4 }} value={row.MAVT} disabled={!row._isNew || readOnly} onChange={(e) => handleFieldChange(idx, 'MAVT', e.target.value)} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" required value={row.TENVT} onChange={(e) => handleFieldChange(idx, 'TENVT', e.target.value)} />
+                  <TextField size="small" required value={row.TENVT} onChange={(e) => handleFieldChange(idx, 'TENVT', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" required value={row.DVT} onChange={(e) => handleFieldChange(idx, 'DVT', e.target.value)} />
+                  <TextField size="small" required value={row.DVT} onChange={(e) => handleFieldChange(idx, 'DVT', e.target.value)} disabled={readOnly} />
                 </TableCell>
                 <TableCell>
-                  <TextField size="small" type="number" value={row.SoLuongTon} onChange={(e) => handleFieldChange(idx, 'SoLuongTon', Number(e.target.value))} />
+                  <TextField size="small" type="number" value={row.SoLuongTon} onChange={(e) => handleFieldChange(idx, 'SoLuongTon', Number(e.target.value))} disabled={readOnly} />
                 </TableCell>
                 <TableCell align="right">
-                  <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  {!readOnly && (
+                    <Button color="error" size="small" onClick={() => handleDelete(idx)}>Xóa</Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))}

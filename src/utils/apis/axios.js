@@ -90,6 +90,9 @@ async function refreshToken() {
   return response.data;
 }
 
+// Always send cookies for cross-site requests (for Django session auth)
+axios.defaults.withCredentials = true;
+
 // Attach X-Branch header by default from local storage if not provided
 axios.interceptors.request.use((config) => {
   try {
@@ -98,6 +101,12 @@ axios.interceptors.request.use((config) => {
       if (branch && (!config.headers || !("X-Branch" in config.headers))) {
         config.headers = config.headers || {};
         config.headers["X-Branch"] = branch;
+      }
+      // Attach Authorization Bearer if available and not already set
+      const accessToken = reactLocalStorage.get("accessToken");
+      if (accessToken && (!config.headers || !("Authorization" in config.headers))) {
+        config.headers = config.headers || {};
+        config.headers["Authorization"] = `Bearer ${accessToken}`;
       }
     }
   } catch (_) {
